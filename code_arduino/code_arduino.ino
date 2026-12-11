@@ -190,6 +190,25 @@ void exporterCSV() {
 }
 
 // ---------- Enregistrement d'une mesure ----------
+
+-------
+// CŒUR DU SYSTÈME : enregistrerMesure()
+// -----------------------------------------------------------------------------
+// Cette fonction est déclenchée lorsqu'un utilisateur appuie sur le bouton.
+//
+// Elle réalise l'ensemble du processus de mesure :
+//
+// 1. Indique qu'une analyse est en cours grâce à la LED RGB et au buzzer.
+// 2. Récupère la date et l'heure via le module RTC.
+// 3. Lit les concentrations de particules PM1.0, PM2.5 et PM10
+//    à l'aide du capteur HM3301.
+// 4. Récupère la position GPS.
+// 5. Évalue la qualité de l'air selon les seuils définis.
+// 6. Informe l'utilisateur du résultat via la LED RGB et le buzzer.
+// 7. Stocke la mesure dans l'EEPROM.
+//
+// Cette fonction représente le cœur du projet PollenBall.
+// -----------------------------------------------------------------------------
 void enregistrerMesure() {
   Serial.println(F("\n----------------------------------------"));
   Serial.println(F("=== MESURE ==="));
@@ -222,12 +241,21 @@ void enregistrerMesure() {
     x.lat = (int32_t)(gps.location.lat() * 1000000.0);
     x.lon = (int32_t)(gps.location.lng() * 1000000.0);
   } else {
-    x.lat = 0; x.lon = 0;
+    x.lat = 0; x.lon = 0;  
+    // Aucune position GPS valide n'a pu être obtenue.
+    // La mesure est tout de même enregistrée afin de ne pas perdre
+    // les données de particules.           
   }
 
   EEPROM.put(ADRESSE_DEBUT + nbMesures * sizeof(Mesure), x);
   nbMesures++;
-  sauverNb();
+  sauverNb();                      
+  // Mise à jour du nombre total de mesures enregistrées
+  // dans l'EEPROM afin de pouvoir les retrouver après redémarrage.
+
+  // Affichage des résultats dans le moniteur série.
+  // Ces informations permettent de vérifier la mesure,
+  // les concentrations de particules et la position GPS.
 
   print2(x.jour); Serial.print('/'); print2(x.mois); Serial.print('/'); Serial.print(2000 + x.annee);
   Serial.print(' ');
@@ -300,6 +328,8 @@ void loop() {
     }
   }
 
+  // Détection de l'appui sur le bouton.
+  // L'appui déclenche une nouvelle analyse de l'environnement.
   if (digitalRead(buttonPin) == LOW) {
     delay(50);
     if (digitalRead(buttonPin) == LOW) {
